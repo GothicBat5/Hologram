@@ -1,0 +1,24 @@
+# Vulkan build:  make -f Makefile.vulkan && ./holo_vk
+#
+# Needs: a C++17 compiler, GLFW 3, the Vulkan headers/loader, and glslc.
+#   Debian/Ubuntu: sudo apt install libglfw3-dev libvulkan-dev glslc vulkan-validationlayers
+#   Fedora:        sudo dnf install glfw-devel vulkan-headers vulkan-loader-devel glslc
+#   (macOS needs MoltenVK plus the portability-enumeration extension, which this
+#    first version does not enable.)
+CXX      ?= g++
+CXXFLAGS ?= -std=c++17 -O2 -Wall -Wextra
+GLSLC    ?= glslc
+
+LIBS := $(shell pkg-config --libs glfw3 vulkan 2>/dev/null || echo -lglfw -lvulkan)
+INCS := $(shell pkg-config --cflags glfw3 vulkan 2>/dev/null)
+
+holo_vk: vk_main.cpp holo_scene.hpp holo.vert.spv holo.frag.spv
+	$(CXX) $(CXXFLAGS) $(INCS) vk_main.cpp -o $@ $(LIBS)
+
+%.spv: %
+	$(GLSLC) $< -o $@
+
+clean:
+	rm -f holo_vk *.spv
+
+.PHONY: clean
